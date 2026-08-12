@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mesa comando digital Tigre</title>
+
+<style>
+    body { background-color: #0b0c10; color: white; font-family: Arial; margin: 0; overflow-x: auto; user-select: none; }
+    
+    .map-container { position: relative; width: 12500px; height: 2350px; background-color: #0b0c10; }
+
+    /* --- ESTILO SEÑALES --- */
+    .senal-unificada { position: absolute; display: flex; flex-direction: column; align-items: center; z-index: 150; cursor: pointer; }
+    .nombre-s-abajo { flex-direction: column-reverse; }
+    .s-nombre-real { color: #FFFF00; font-size: 10px; font-weight: bold; margin-bottom: -2px; text-shadow: 1px 1px 2px #000; }
+    .s-grafico-real { display: flex; align-items: center; justify-content: center; }
+    .t-girada { font-size: 35px; font-weight: bold; transform: rotate(-90deg); margin-right: -10px; line-height: 1; transition: 0.2s; }
+    .circulo-led { width: 22px; height: 22px; border-radius: 50%; background-color: #200; transition: 0.2s; } 
+    .curva-led {
+        width: 14px;
+        height: 14px;
+        background-color: #B8F5B8;
+        transition: 0.2s;
+        border-radius: 0 14px 0 0; 
+        margin-top: -1px;
+        transform: rotate(-270deg);
+    }
+
+    /* --- SEÑALES ENANAS --- */
+    .enana .t-girada { font-size: 22px !important; margin-right: -6px !important; }
+    .enana .circulo-led { width: 14px !important; height: 14px !important; }
+    .enana .curva-led { width: 14px !important; height: 14px !important; }
+    .enana .s-nombre-real { font-size: 10px !important; }
+
+    .sentido-izq .s-grafico-real { flex-direction: row-reverse; }
+    .sentido-izq .t-girada { transform: rotate(90deg); margin-right: 0; margin-left: -10px; }
+
+    /* ESTADOS DE COLORES SEÑALES */
+    .f-rojo .t-girada { color: #FF0000 !important; }
+    .f-rojo .circulo-led { background-color: #FF0000 !important; box-shadow: 0 0 15px #FF0000; }
+    .f-rojo .curva-led { background-color: #FF0000 !important; box-shadow: 0 0 15px #FF0000; }
+
+    .f-verde .t-girada { color: #00FF00 !important; }
+    .f-verde .circulo-led { background-color: #00FF00 !important; box-shadow: 0 0 15px #FF0000; }
+    .f-verde .curva-led { background-color: #00FF00 !important; box-shadow: 0 0 15px #FF0000; }
+
+    .f-maniobra .t-girada { color: #FFFF00 !important; }
+    .f-maniobra .circulo-led { background-color: #FFFF00 !important; box-shadow: 0 0 15px #FFFF00; }
+    .f-maniobra .curva-led { background-color: #FFFF00 !important; box-shadow: 0 0 15px #FFFF00; }
+
+    /* --- ESTILO VÍAS --- */
+    .via { 
+        position: absolute; 
+        height: 10px; 
+        background-color: #333; 
+        border: 1px solid #555; 
+        z-index: 30; 
+        box-sizing: border-box; 
+        transition: none !important; 
+    }
+
+    .nombre-via-label {
+        position: absolute !important;
+        color: #FFFF00 !important;
+        font-weight: bold !important;
+        font-size: 11px !important;
+        text-transform: uppercase;
+        white-space: nowrap;
+        background: rgba(0,0,0,0.6);
+        padding: 1px 4px;
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 50 !important;
+    }   
+
+    .via-fantasma { background-color: #7F7F7F !important; border: none !important; color: transparent !important; z-index: 25 !important; box-shadow: none !important; }
+
+    .libreconI { background-color: #00FF00 !important; border-color: #00FF00 !important; }
+    .ocupado { background-color: #FF0000 !important; border-color: #FF0000 !important; }
+    .libresinI { background-color: #FFFF00 !important; border-color: #FFFF00 !important; }
+    .maniobra { background-color: #00A2E8 !important; border-color: #00A2E8 !important; }
+    .libredeslizamiento { background-color: #A349A4 !important; border-color: #A349A4 !important; }
+    .zonasinseñalizar { background-color: #0000FF !important; border-color: #0000FF !important; }
+
+    .diagonal { transform-origin: 0% 50%; }   
+
+    /* --- PANELES CONTROLES SUPERIORES --- */
+    .status-container-tig { position: absolute; top: 580px; left: 9780px; background-color: #0056b3; padding: 12px 18px; border-radius: 4px; border: 2px solid white; display: flex; flex-direction: column; gap: 12px; z-index: 100; box-shadow: 5px 5px 15px rgba(0,0,0,0.7); font-size: 15px; }
+
+    .status-row { display: flex; align-items: center; gap: 15px; color: white; }
+    .nombre-grupo { font-weight: bold; width: 75px; border-right: 1px solid rgba(255,255,255,0.3); }
+    .led-rd { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #222; display: inline-block; }
+    .l-white { background: #fff !important; box-shadow: 0 0 10px #fff; }
+    .l-red { background: #ff0000 !important; box-shadow: 0 0 10px #ff0000; }
+
+    .cd-via-panelT { position: absolute; top: 655px; left: 10815px; background-color: #CC9900; border: 1px solid #777; width: 140px; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; z-index: 50; }
+
+    .led-10mm { width: 15px; height: 15px; border-radius: 50%; background-color: #1a1a1a; border: 2px solid #333; display: inline-block; margin-right: 5px; transition: 0.2s; cursor: pointer; }
+    .l-on-w { background-color: #ffffff !important; box-shadow: 0 0 15px #fff !important; }
+    .l-on-b { background-color: #0088ff !important; box-shadow: 0 0 15px #0088ff !important; }
+    
+    .estacion { border: 2px solid white; background: black; padding: 5px 20px; font-weight: bold; position: absolute; font-size: 22px; z-index: 20; color: white; }
+    .anden { position: absolute; height: 35px; background-color: #A9A9A9; border: 1px solid #777777; z-index: 10; opacity: 0.9; }
+    .nombre-cambio { background-color: #0056b3; border: 1px solid white; color: white; padding: 1px 4px; font-size: 10px; font-weight: bold; border-radius: 2px; z-index: 50; position: absolute; cursor: pointer; }
+
+    .led-enclav { width: 12px; height: 12px; border-radius: 50%; background-color: #ffffff; border: 1px solid #777; display: inline-block; transition: 0.3s; cursor: pointer; }
+    .label-plataforma { position: absolute; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 12px; letter-spacing: 1px; pointer-events: none; z-index: 15; }
+
+    /* --- PASOS A NIVEL --- */
+    .pan-rect { position: absolute; width: 20px; height: 400px; background-color: #444; z-index: 5; }
+    .pan-etiqueta { position: absolute; background-color: black; color: white; border: 1px solid white; padding: 2px 6px; font-size: 11px; transform: rotate(-90deg); transform-origin: left bottom; z-index: 25; }
+    .ind-pan-container { position: absolute; width: 30px; height: 30px; z-index: 30; cursor: pointer; }
+    .ind-alto { position: absolute; left: 0; bottom: 10px; width: 10px; height: 25px; background-color: #331100; border: 1px solid #000; }
+    .ind-bajo { position: absolute; left: 0; bottom: 0; width: 30px; height: 10px; background-color: #330000; border: 1px solid #000; }
+    .pan-amarillo-on { background-color: #FF0000 !important; box-shadow: 0 0 15px #FF0000 !important; border-color: #FF0000 !important; }
+    .pan-rojo-on { background-color: #FFFF00 !important; box-shadow: 0 0 15px #FFFF00 !important; border-color: #FFFF00 !important; }
+
+    .status-box-tig {
+        position: absolute;
+        top: 510px;
+        left: 9780px; 
+        width: 260px;
+        background-color: #FFD700;
+        border: 2px solid #000;
+        border-radius: 4px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        z-index: 100;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+    }
+    .status-header-text { font-weight: bold; font-size: 20px; color: WHITE; text-transform: uppercase; }
+    .status-content { display: flex; align-items: center; gap: 15px; }
+    .status-label { font-size: 15px; font-weight: bold; color: RED; }
+    .led-status { width: 15px; height: 15px; border-radius: 50%; background-color: #555; border: 1px solid black; }
+
+    .led-on { background-color: #00FF00; box-shadow: 0 0 5px #00FF00; }
+    .led-off { background-color: #FF0000; box-shadow: 0 0 5px #FF0000; }
+
+    .enclav-cambio { border-radius: 2px; width: 22px; z-index: 9999 !important; position: relative; }
+
+    /* --- MENÚS EMERGENTES SIEMENS --- */
+    .menu-siemens {
+        display: none;
+        position: absolute;
+        background: #d4d0c8;
+        border: 2px solid #0056b3;
+        box-shadow: 3px 3px 10px rgba(0,0,0,0.8);
+        z-index: 10000;
+        width: 255px;
+        font-family: Arial, sans-serif;
+        font-size: 11px;
+        color: #000;
+    }
+    .menu-siemens-header {
+        background: #0056b3;
+        color: #00FFFF;
+        font-weight: bold;
+        padding: 4px 6px;
+        font-size: 11px;
+        text-transform: uppercase;
+    }
+    .menu-siemens-item {
+        padding: 6px 8px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #e4e0d8;
+        font-weight: bold;
+        border-bottom: 1px solid #bcbbb6;
+        color: #000;
+    }
+    .menu-siemens-item:hover {
+        background: #0056b3;
+        color: #ffffff;
+    }
+    .menu-siemens-item.deshabilitado {
+        color: #999999 !important;
+        background: #eae6df !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+    }
+
+    /* --- CARTEL CHICO DE ADVERTENCIA BLOQUEO --- */
+    .cartel-advertencia-cd {
+        display: none;
+        position: absolute;
+        background: #b30000;
+        color: #ffffff;
+        border: 1px solid #ffffff;
+        box-shadow: 0 0 10px rgba(255,0,0,0.8);
+        padding: 5px 8px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: bold;
+        z-index: 20000;
+        white-space: nowrap;
+        pointer-events: none;
+        text-align: center;
+    }
+
+    .linea-limite { position: absolute; z-index: 999; border-color: #fff; border-style: dashed; }
+    .linea-v { border-left-width: 2px; border-top: 0; border-bottom: 0; border-right: 0; }
+    .linea-h { border-top-width: 2px; border-left: 0; border-right: 0; border-bottom: 0; }
+
+    /* EL PARAGOLPE DIBUJADO */
+    .paragolpe-diseno {
+        position: absolute;
+        width: 25px;
+        height: 20px;
+        z-index: 100;
+    }
+    .paragolpe-diseno::before {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; width: 0; height: 0;
+        border-top: 10px solid transparent;
+        border-bottom: 10px solid transparent;
+        border-right: 15px solid #ff0000;
+    }
+    .paragolpe-diseno::after {
+        content: "";
+        position: absolute;
+        right: 0; top: 0; width: 4px; height: 20px;
+        background-color: #ff0000;
+    }
+    .paragolpe-diseno .union {
+        position: absolute;
+        left: 15px; top: 8px; width: 6px; height: 4px;
+        background-color: #ff0000;
+    }
+
+    /* --- VISOR DE ITINERARIO (CARTEL) --- */
+    .caja-ruta-exterior {
+        position: absolute;
+        width: 38px;
+        height: 48px;
+        background-color: #000000;
+        border: 2px solid #333333;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 200;
+    }
+    .visor-ruta-interior {
+        width: 28px;
+        height: 38px;
+        background-color: #e6c300;
+        border: 2px solid #000000;
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .texto-ruta-negro {
+        font-family: 'Courier New', monospace;
+        font-size: 30px;
+        font-weight: 900;
+        color: #000000;
+        line-height: 1;
+        user-select: none;
+    }
+    .via-etiqueta-paralela {
+        position: absolute;
+        transform: translate(-50%, -28px);
+        font-size: 11.5px;
+        font-weight: bold;
+        color: #FFFF00;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 5;
+    }
+</style>
+</head>
+<body>
+
+<!-- CARTEL CHICO DE ADVERTENCIA -->
+<div id="cartelBloqueoCD" class="cartel-advertencia-cd">🛑 PROHIBIDO</div>
+
+<!-- MENÚS EMERGENTES SIEMENS -->
+<div id="menuSiemensAguja" class="menu-siemens">
+    <div id="headerAgujaSiemens" class="menu-siemens-header">AGUJA</div>
+    <div class="menu-siemens-item" onclick="confirmarMoverAguja()">Mover aguja <span>▶</span></div>
+</div>
+
+<div id="menuSiemensSenal" class="menu-siemens">
+    <div id="headerSenalSiemens" class="menu-siemens-header">SEÑAL</div>
+    <div id="btnSenalPeligro" class="menu-siemens-item" onclick="accionSiemensSenal('a_peligro')">Establecer señal a peligro</div>
+    <div id="btnCancelarRuta" class="menu-siemens-item" onclick="accionSiemensSenal('cancelar_ruta')">Anular ruta</div>
+    <div id="btnEstablecerRuta" class="menu-siemens-item" onclick="mostrarOpcionesRutas(event)">Establecer ruta <span>▶</span></div>
+</div>
+
+<!-- SUBMENÚ DE SELECCIÓN DE RUTA (FS1A1 A FS1A4 PARA A-TIG) -->
+<div id="menuOpcionesRuta" class="menu-siemens" style="display:none; width: 160px; z-index: 10005;">
+    <div class="menu-siemens-header">SELECCIONAR RUTA</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta', '1')">FS1A1 -> P1</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta', '2')">FS1A2 -> P2</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta', '3')">FS1A3 -> P3</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta', '4')">FS1A4 -> P4</div>
+</div>
+
+<!-- SUBMENÚS Z INDIVIDUALES PARA CADA SEÑAL -->
+<div id="menuOpcionesRutaZ1" class="menu-siemens" style="display:none; width: 220px; z-index: 10005;">
+    <div class="menu-siemens-header">RUTA Z1</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta_z_opcion', '1')">FS2Z1 -> S194</div>
+</div>
+<div id="menuOpcionesRutaZ2" class="menu-siemens" style="display:none; width: 220px; z-index: 10005;">
+    <div class="menu-siemens-header">RUTA Z2</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta_z_opcion', '2')">FS2Z2 -> S194</div>
+</div>
+<div id="menuOpcionesRutaZ3" class="menu-siemens" style="display:none; width: 220px; z-index: 10005;">
+    <div class="menu-siemens-header">RUTA Z3</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta_z_opcion', '3')">FS2Z3 -> S194</div>
+</div>
+<div id="menuOpcionesRutaZ4" class="menu-siemens" style="display:none; width: 220px; z-index: 10005;">
+    <div class="menu-siemens-header">RUTA Z4</div>
+    <div class="menu-siemens-item" onclick="accionSiemensSenal('establecer_ruta_z_opcion', '4')">FS2Z4 -> S194</div>
+</div>
+
+<!-- MENÚ DINÁMICO DE CIRCULACIÓN DIRECTA (UNA SOLA OPCIÓN) -->
+<div id="menuSiemensCD" class="menu-siemens">
+    <div id="headerCDSiemens" class="menu-siemens-header">CIRCULACIÓN DIRECTA</div>
+    <div id="contenedorOpcionesCD"></div>
+</div>
+
+<div id="menuSiemensManiobra" class="menu-siemens">
+    <div id="headerManiobraSiemens" class="menu-siemens-header">MANIOBRA</div>
+    <div id="contenedorOpcionesManiobra"></div>
+</div>
+
+<!-- SUBMENÚ DE SELECCIÓN DE MANIOBRA PARA S72A -->
+<div id="menuOpcionesManiobraS72A" class="menu-siemens" style="display:none; width: 180px; z-index: 10005;">
+    <div id="headerS72A" class="menu-siemens-header">MANIOBRA S72A</div>
+    <div id="contenedorOpcionesS72A"></div>
+</div>
+
+<div class="map-container">
+<div class="linea-limite linea-v" style="top: 820px; left: 10015px; height: 85px;"></div>
+<div class="linea-limite linea-h" style="top: 905px; left: 9810px; width: 205px;"></div>
+<div class="linea-limite linea-v" style="top: 905px; left: 9810px; height: 350px;"></div>
+
+<div class="status-container-tig">
+    <div class="status-row"><div class="nombre-grupo">W70/71</div><div id="LW7071P" class="led-rd"></div><b>+</b><div id="LW7071M" class="led-rd"></div><b>-</b><div id="AW7071" class="led-rd"></div><b>A</b></div>
+    <div class="status-row"><div class="nombre-grupo">W74/73</div><div id="LW7473P" class="led-rd"></div><b>+</b><div id="LW7473M" class="led-rd"></div><b>-</b><div id="AW7473" class="led-rd"></div><b>A</b></div>
+    <div class="status-row"><div class="nombre-grupo">W72</div><div id="LW72P" class="led-rd"></div><b>+</b><div id="LW72M" class="led-rd"></div><b>-</b><div id="AW72" class="led-rd"></div><b>A</b></div>
+    <div class="status-row"><div class="nombre-grupo">W75</div><div id="LW75P" class="led-rd"></div><b>+</b><div id="LW75M" class="led-rd"></div><b>-</b><div id="AW75" class="led-rd"></div><b>A</b></div>
+</div>
+
+<div class="status-box-tig">
+    <div class="status-header-text">TIGRE</div>
+    <div class="status-content">
+        <span id="indicadortigre" class="led-status"></span>
+        <span class="status-label">EN VIVO</span>
+    </div>
+</div>
+
+<!-- PANEL DE CIRCULACIÓN DIRECTA -->
+<div class="cd-via-panelT">
+    <div style="cursor: pointer;" onclick="abrirMenuCD(event, 'CDV1', 10815, 655)"><div id="led-CDV1_T" class="led-10mm"></div>CDV1</div>
+    <div style="cursor: pointer;" onclick="abrirMenuCD(event, 'CDV2', 10880, 655)"><div id="led-CDV2_T" class="led-10mm"></div>CDV2</div>
+    <div><div id="led-RF_T" class="led-10mm"></div>R.F</div>
+    <div><div id="led-RU_T" class="led-10mm"></div>R.U</div>
+</div>
+
+<div class="estacion" style="top: 728px; left: 10830px;">TIGRE</div>
+
+<div class="anden" style="top: 785px; left: 10800px; width: 170px;"></div>
+<div class="anden" style="top: 970px; left: 10800px; width: 170px;"></div>
+<div class="anden" style="top: 1005px; left: 10800px; width: 170px;"></div>
+<div class="anden" style="top: 1190px; left: 10800px; width: 170px;"></div>
+
+<div class="label-plataforma" style="top: 785px; left: 10800px; width: 170px; height: 35px;">PLATAFORMA 1</div>
+<div class="label-plataforma" style="top: 970px; left: 10800px; width: 170px; height: 35px;">PLATAFORMA 2</div>
+<div class="label-plataforma" style="top: 1005px; left: 10800px; width: 170px; height: 35px;">PLATAFORMA 3</div>
+<div class="label-plataforma" style="top: 1190px; left: 10800px; width: 170px; height: 35px;">PLATAFORMA 4</div>
+
+<!-- CARTEL / VISOR DE ITINERARIO (TIGRE) -->
+<div id="cartel_ruta_tigre" class="caja-ruta-exterior" style="top: 775px; left: 9950px;">
+    <div class="visor-ruta-interior">
+        <div id="texto_ruta_tigre" class="texto-ruta-negro">?</div>
+    </div>
+</div>
+
+<!-- VÍAS Y CIRCUITOS -->
+<div id="c191" class="via v-arriba" data-nombre="CDV191" style="top: 850px; left: 9540px; width: 245px;"></div>
+<div id="c193" class="via v-arriba" data-nombre="CDV193" style="top: 850px; left: 9790px; width: 220px;"></div>
+<div id="w71plus" class="via v-arriba" data-nombre="" style="top: 850px; left: 10045px; width: 260px;"></div>
+<div id="w71pm" class="via v-arriba" data-nombre="71" style="top: 850px; left: 10015px; width: 30px;"></div>
+<div id="w71minus" class="via diagonal via-fantasma v-abajo" style="top: 858px; left: 10054px; width: 63px;height: 10px; clip-path: polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%); transform: rotate(45deg);"></div>
+
+<div id="w73pm" class="via v-arriba" data-nombre="73" style="top: 850px; left: 10635px; width: 120px;"></div>
+<div id="w73plus" class="via v-abajo" data-nombre="" style="top: 850px; left: 10310px; width: 325px;"></div>
+<div id="w73minus" class="via diagonal via-fantasma v-abajo" style="top: 902px; left: 10586px; width: 65px; height: 10px; clip-path: polygon(0% 0%, 85% 0%, 100% 100%, 15% 100%);transform: rotate(-45deg);"></div>
+
+<div id="cz1" class="via v-arriba" data-nombre="CDVZ1" style="top: 850px; left: 10760px; width: 160px;"></div>
+
+<div id="c194" class="via v-abajo" data-nombre="CDV194" style="top: 950px; left: 9587px; width: 225px;"></div>
+<div id="c2z2" class="via v-abajo" data-nombre="CDV2Z2" style="top: 950px; left: 9817px; width: 175px;"></div>
+<div id="w70plus" class="via v-abajo" data-nombre="" style="top: 950px; left: 9997px; width: 150px;"></div>
+<div id="w70pm" class="via v-abajo" data-nombre="70" style="top: 950px; left: 10140px; width: 62px;"></div>
+<div id="w70minus" class="via diagonal via-fantasma v-abajo" style="top: 899px; left: 10096px; width: 63px;height: 10px; clip-path: polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%); transform: rotate(45deg);"></div>
+
+<div id="ca-tig" class="via v-abajo" data-nombre="CDVA-TIG" style="top: 950px; left: 10207px; width: 95px;"></div>
+<div id="w72pm" class="via v-abajo" data-nombre="72" style="top: 950px; left: 10307px; width: 77px;"></div>
+<div id="w72plus" class="via v-abajo" data-nombre="" style="top: 950px; left: 10384px; width: 98px;"></div>
+<div id="w72minus" class="via diagonal via-fantasma v-abajo" style="top: 958px; left: 10387px; width: 68px;height: 10px; clip-path: polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%); transform: rotate(45deg);"></div>
+
+<div id="w74pm" class="via v-abajo" data-nombre="74" style="top: 950px; left: 10487px; width: 50px;"></div>
+<div id="w74plus" class="via v-abajo" data-nombre="" style="top: 950px; left: 10537px; width: 215px;"></div>
+<div id="w74minus" class="via diagonal via-fantasma v-abajo" style="top: 944px; left: 10543px; width: 65px; height: 10px; clip-path: polygon(0% 0%, 85% 0%, 100% 100%, 15% 100%);transform: rotate(-45deg);"></div>
+
+<div id="cz2" class="via v-arriba" data-nombre="CDVZ2" style="top: 950px; left: 10757px; width: 160px;"></div>
+
+<div style="position: absolute; top: 1028px; left: 10422px;">
+    <div id="w75pm" class="via v-arriba" data-nombre="75" style="width: 72px; height: 10px; clip-path: polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%); transform: rotate(45deg);"></div>
+    <span class="via-etiqueta-paralela" style="left: 44px; top: 10px;">75</span>
+</div>
+
+<div id="w75plus" class="via v-abajo" data-nombre="" style="top: 1050px; left: 10478px; width: 277px;"></div>
+<div id="w75minus" class="via diagonal via-fantasma v-abajo" style="top: 1056px; left: 10486px; width: 134px;height: 10px; clip-path: polygon(8% 0%, 100% 0%, 100% 100%, 0% 100%); transform: rotate(45deg);"></div>
+<div id="w75mm" class="via v-arriba via-fantasma" data-nombre="" style="top: 1150px; left: 10578px; width: 177px;"></div>
+
+<div id="cz3" class="via v-abajo" data-nombre="CDVZ3" style="top: 1050px; left: 10760px; width: 160px;"></div>
+<div id="cz4" class="via v-abajo" data-nombre="CDVZ4" style="top: 1150px; left: 10760px; width: 160px;"></div>
+
+<div class="paragolpe-diseno" style="top: 845px; left: 10930px;"><div class="union"></div></div>
+<div class="paragolpe-diseno" style="top: 945px; left: 10930px;"><div class="union"></div></div>
+<div class="paragolpe-diseno" style="top: 1045px; left: 10930px;"><div class="union"></div></div>
+<div class="paragolpe-diseno" style="top: 1145px; left: 10930px;"><div class="union"></div></div>
+
+<div class="pan-etiqueta" style="top: 705px; left: 9630px;">MARABOTTO</div>
+<div class="pan-rect" style="top: 650px; left: 9610px;"></div>
+<div class="ind-pan-container" style="top: 1060px; left: 9610px;"><div id="B_MAR_A" class="ind-alto active"></div><div id="B_MAR_B" class="ind-bajo"></div></div>
+
+<!-- SEÑALES -->
+<div id="sA1-TIG_base" class="senal-unificada f-rojo" style="top: 780px; left: 9790px;"><div class="s-nombre-real">A1-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="s192_base" class="senal-unificada f-rojo sentido-izq nombre-s-abajo" style="top: 985px; left: 9550px;"><div class="s-nombre-real">192</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="s194_base" class="senal-unificada f-rojo sentido-izq nombre-s-abajo" style="top: 985px; left: 9775px;"><div class="s-nombre-real">194</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="sA-TIG_base" class="senal-unificada f-rojo" style="top: 780px; left: 10015px;" onclick="abrirMenuSenal(event, 'sA-TIG', 'CDV1', 10015, 780)"><div class="s-nombre-real">A-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="sZ1-TIG_base" class="senal-unificada f-rojo sentido-izq nombre-s-arriba" style="top: 805px; left: 10720px;" onclick="abrirMenuSenal(event, 'sZ1-TIG', 'CDV1', 10720, 805)"><div class="s-nombre-real">Z1-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="sZ2-TIG_base" class="senal-unificada f-rojo sentido-izq nombre-s-arriba" style="top: 905px; left: 10720px;" onclick="abrirMenuSenal(event, 'sZ2-TIG', 'CDV2', 10720, 905)"><div class="s-nombre-real">Z2-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="sZ3-TIG_base" class="senal-unificada f-rojo sentido-izq nombre-s-arriba" style="top: 1005px; left: 10720px;" onclick="abrirMenuSenal(event, 'sZ3-TIG', 'CDV2', 10720, 1005)"><div class="s-nombre-real">Z3-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+<div id="sZ4-TIG_base" class="senal-unificada f-rojo sentido-izq nombre-s-arriba" style="top: 1105px; left: 10720px;" onclick="abrirMenuSenal(event, 'sZ4-TIG', 'CDV2', 10720, 1105)"><div class="s-nombre-real">Z4-TIG</div><div class="s-grafico-real"><div class="t-girada">T</div><div class="circulo-led"></div></div></div>
+
+<div id="s72a_base" class="senal-unificada f-rojo enana" style="top: 915px; left: 9995px;" onclick="abrirMenuManiobraS72A_Selector(event, 9995, 915)">
+    <div class="s-nombre-real">72A</div>
+    <div class="s-grafico-real"><div class="t-girada">T</div><div class="curva-led"></div></div>
+</div>
+<div id="s73a_base" class="senal-unificada f-rojo nombre-s-abajo enana" style="top: 865px; left: 10735px;" onclick="abrirMenuManiobra(event, 's73a', 10735, 865)">
+    <div class="s-nombre-real">73A</div>
+    <div class="s-grafico-real" style="transform: scaleX(-1); display: flex; justify-content:center;"><div class="t-girada">T</div><div class="curva-led"></div></div>
+</div>
+<div id="s74a_base" class="senal-unificada f-rojo nombre-s-abajo enana" style="top: 965px; left: 10735px;" onclick="abrirMenuManiobra(event, 's74a', 10735, 965)">
+    <div class="s-nombre-real">74A</div>
+    <div class="s-grafico-real" style="transform: scaleX(-1); display: flex; justify-content:center;"><div class="t-girada">T</div><div class="curva-led"></div></div>
+</div>
+<div id="s75b_base" class="senal-unificada f-rojo nombre-s-abajo enana" style="top: 1065px; left: 10735px;" onclick="abrirMenuManiobra(event, 's75b', 10735, 1065)">
+    <div class="s-nombre-real">75B</div>
+    <div class="s-grafico-real" style="transform: scaleX(-1); display: flex; justify-content:center;"><div class="t-girada">T</div><div class="curva-led"></div></div>
+</div>
+<div id="s75c_base" class="senal-unificada f-rojo nombre-s-abajo enana" style="top: 1165px; left: 10735px;" onclick="abrirMenuManiobra(event, 's75c', 10735, 1165)">
+    <div class="s-nombre-real">75C</div>
+    <div class="s-grafico-real" style="transform: scaleX(-1); display: flex; justify-content:center;"><div class="t-girada">T</div><div class="curva-led"></div></div>
+</div>
+
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W73', 10625, 827)" style="top: 827px; left: 10625px;">w73</div>
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W72', 10370, 925)" style="top: 925px; left: 10370px;">w72</div>
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W71', 10045, 827)" style="top: 827px; left: 10045px;">W71</div>
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W70', 10130, 970)" style="top: 970px; left: 10130px;">w70</div>
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W74', 10530, 970)" style="top: 970px; left: 10530px;">w74</div>
+<div class="nombre-cambio" onclick="abrirMenuAguja(event, 'W75', 10430, 1050)" style="top: 1050px; left:10430px;">w75</div>
+
+<div style="position: absolute; top: 797px; left: 9995px; text-align: center;"><div id="ESAT" class="led-enclav"></div></div>
+<div style="position: absolute; top: 822px; left: 10760px; text-align: center;"><div id="ESZ1" class="led-enclav"></div></div>
+<div style="position: absolute; top: 922px; left: 10760px; text-align: center;"><div id="ESZ2" class="led-enclav"></div></div>
+<div style="position: absolute; top: 1022px; left: 10760px; text-align: center;"><div id="ESZ3" class="led-enclav"></div></div>
+<div style="position: absolute; top: 1122px; left: 10760px; text-align: center;"><div id="ESZ4" class="led-enclav"></div></div>
+
+<div style="position: absolute; top: 947px; left: 10132px; text-align: center;"><div id="EW70" onclick="abrirMenuAguja(event, 'W70', 10132, 947)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+<div style="position: absolute; top: 849px; left: 10037px; text-align: center;"><div id="EW71" onclick="abrirMenuAguja(event, 'W71', 10037, 849)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+<div style="position: absolute; top: 948px; left: 10370px; text-align: center;"><div id="EW72" onclick="abrirMenuAguja(event, 'W72', 10370, 948)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+<div style="position: absolute; top: 847px; left: 10624px; text-align: center;"><div id="EW73" onclick="abrirMenuAguja(event, 'W73', 10624, 847)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+<div style="position: absolute; top: 948px; left: 10527px; text-align: center;"><div id="EW74" onclick="abrirMenuAguja(event, 'W74', 10527, 948)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+<div style="position: absolute; top: 1048px; left: 10470px; text-align: center;"><div id="EW75" onclick="abrirMenuAguja(event, 'W75', 10470, 1048)" class="led-enclav enclav-cambio" style="cursor: pointer;"></div></div>
+
+</div>
+
+<!-- SCRIPTS FIREBASE Y LÓGICA -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+    window.addEventListener('load', function() {
+        window.scrollTo(9500, 550);
+        anclarNombres();
+    });
+
+    var firebaseConfig = {
+        apiKey: "AIzaSyC2V...", 
+        authDomain: "mi-ctc-ferroviario.firebaseapp.com",
+        databaseURL: "https://mi-ctc-ferroviario-default-rtdb.firebaseio.com",
+        projectId: "mi-ctc-ferroviario",
+        storageBucket: "mi-ctc-ferroviario.appspot.com",
+        messagingSenderId: "367332213795",
+        appId: "1:367332213795:web:53177699e19cc174542289"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.database();
+
+    const TABLA_CAMBIOS = {
+        "W70": { pm: 'w70pm', plus: 'w70plus', minus: 'w70minus' },
+        "W71": { pm: 'w71pm', plus: 'w71plus', minus: 'w71minus' },
+        "W72": { pm: 'w72pm', plus: 'w72plus', minus: 'w72minus' },
+        "W73": { pm: 'w73pm', plus: 'w73plus', minus: 'w73minus' },
+        "W74": { pm: 'w74pm', plus: 'w74plus', minus: 'w74minus' },
+        "W75": { pm: 'w75pm', plus: 'w75plus', minus: 'w75minus' }
+    };
+    
+    var tic = false;
+    var flagAveria_Tig7071 = 0, flagAveria_Tig7473 = 0, flagAveria_Tig72 = 0, flagAveria_Tig75 = 0;
+    var w70_estado = 0, w71_estado = 0, w73_estado = 0, w74_estado = 0, w72_estado = 0, w75_estado = 0;
+    
+    var curW70 = "1", curW71 = "1", curW73 = "1", curW74 = "1", curW72 = "1", curW75 = "1";
+
+    var estadoCDV1 = 0, estadoCDV2 = 0;
+    var cdvSeleccionado = null, senalSeleccionada = null, viaAsociadaSeleccionada = null, agujaSeleccionada = null, enanaSeleccionada = null;
+    var estadoViasTigre = {}, estadoSenalesTigre = {}, estadoEnclavamientosTigre = {};
+    var timerCartelCD = null;
+
+    // --- FUNCIÓN GLOBAL DE VALIDACIÓN DE INTERBLOQUEO DE MANIOBRAS ---
+    function sePuedeTrazarManiobra(idEnanaActual) {
+        if (estadoCDV1 === 1 && estadoCDV2 === 1) return false;
+
+        var enanas = ['s72a', 's73a', 's74a', 's75b', 's75c'];
+        var limpioActual = idEnanaActual ? idEnanaActual.toLowerCase().replace('s', '').trim() : '';
+
+        for (var i = 0; i < enanas.length; i++) {
+            var enanaClave = enanas[i];
+            var enanaLimpia = enanaClave.replace('s', '').trim();
+            
+            if (limpioActual === enanaLimpia) continue;
+
+            var valEnana = Number(
+                estadoSenalesTigre[enanaClave] !== undefined ? estadoSenalesTigre[enanaClave] :
+                estadoSenalesTigre[enanaClave.toUpperCase()] !== undefined ? estadoSenalesTigre[enanaClave.toUpperCase()] :
+                estadoSenalesTigre['s' + enanaLimpia] !== undefined ? estadoSenalesTigre['s' + enanaLimpia] : 0
+            );
+
+            if (valEnana === 2) {
+                return false; 
+            }
+        }
+        return true;
+    }
+
+    function hayAlgunaManiobraActiva() {
+        var enanas = ['s72a', 's73a', 's74a', 's75b', 's75c'];
+        for (var i = 0; i < enanas.length; i++) {
+            var val = Number(estadoSenalesTigre[enanas[i]] || estadoSenalesTigre[enanas[i].toUpperCase()] || 0);
+            if (val === 2) return true;
+        }
+        return false;
+    }
+
+    function hayOtraRutaArmadaPorEnclavamiento(senalActualId) {
+        var idLimpioActual = senalActualId ? senalActualId.toLowerCase().replace('s', '').trim() : '';
+        
+        var enclavamientoPropio = "";
+        if (idLimpioActual.includes('a-tig') || idLimpioActual === 'a-tig') {
+            enclavamientoPropio = "esat";
+        } else if (idLimpioActual.includes('z1')) {
+            enclavamientoPropio = "esz1";
+        } else if (idLimpioActual.includes('z2')) {
+            enclavamientoPropio = "esz2";
+        } else if (idLimpioActual.includes('z3')) {
+            enclavamientoPropio = "esz3";
+        } else if (idLimpioActual.includes('z4')) {
+            enclavamientoPropio = "esz4";
+        }
+
+        var listaEnclavamientos = ['ESAT', 'ESZ1', 'ESZ2', 'ESZ3', 'ESZ4'];
+
+        for (var i = 0; i < listaEnclavamientos.length; i++) {
+            var claveEnc = listaEnclavamientos[i];
+            if (claveEnc.toLowerCase() === enclavamientoPropio) continue; 
+
+            var valorEnc = Number(
+                estadoEnclavamientosTigre[claveEnc] !== undefined ? estadoEnclavamientosTigre[claveEnc] :
+                estadoEnclavamientosTigre[claveEnc.toLowerCase()] !== undefined ? estadoEnclavamientosTigre[claveEnc.toLowerCase()] : 0
+            );
+
+            if (valorEnc === 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function procesarCambioGeneral(id, conf, pos, estadoVia, averia, tic) {
+        if (pos === null || pos === undefined) return;
+        const pm = document.getElementById(conf.pm);
+        const plus = document.getElementById(conf.plus);
+        const minus = document.getElementById(conf.minus);
+        if (!pm || !plus || !minus) return;
+
+        const estadosCss = { 0: 'libreconI', 1: 'ocupado', 2: 'libresinI', 4: 'maniobra', 5: 'libredeslizamiento' };
+        const colorEstado = estadosCss[estadoVia] || 'libreconI';
+        
+        const parpadeo = (averia && tic);
+
+        [pm, plus, minus].forEach(el => el.classList.remove('via-fantasma', 'ocupado', 'libreconI', 'libresinI', 'maniobra', 'libredeslizamiento'));
+
+        if (pos == 1 || pos == "1") { 
+            minus.classList.add('via-fantasma');
+            if (parpadeo) {
+                [pm, plus].forEach(el => el.classList.add('via-fantasma'));
+            } else {
+                [pm, plus].forEach(el => el.classList.add(colorEstado));
+            }
+        } else { 
+            plus.classList.add('via-fantasma');
+            if (parpadeo) {
+                [pm, minus].forEach(el => el.classList.add('via-fantasma'));
+            } else {
+                [pm, minus].forEach(el => el.classList.add(colorEstado));
+            }
+        }
+
+        if (id === "W75") {
+            var w75minusEl = document.getElementById('w75minus');
+            var w75mmEl = document.getElementById('w75mm');
+            if (w75minusEl && w75mmEl) {
+                const estadosPosibles = ['libreconI', 'ocupado', 'libresinI', 'maniobra', 'libredeslizamiento', 'zonasinseñalizar', 'CVMXCS', 'CVCRAS', 'BVACVSD'];
+                estadosPosibles.forEach(cls => {
+                    if (w75minusEl.classList.contains(cls)) {
+                        w75mmEl.classList.add(cls);
+                    } else {
+                        w75mmEl.classList.remove(cls);
+                    }
+                });
+            }
+        }
+    }
+
+    function renderizarTodosLosCambios() {
+        procesarCambioGeneral("W70", TABLA_CAMBIOS["W70"], curW70, w70_estado, flagAveria_Tig7071 == 1, tic);
+        procesarCambioGeneral("W71", TABLA_CAMBIOS["W71"], curW71, w71_estado, flagAveria_Tig7071 == 1, tic);
+        procesarCambioGeneral("W72", TABLA_CAMBIOS["W72"], curW72, w72_estado, flagAveria_Tig72 == 1, tic);
+        procesarCambioGeneral("W73", TABLA_CAMBIOS["W73"], curW73, w73_estado, flagAveria_Tig7473 == 1, tic);
+        procesarCambioGeneral("W74", TABLA_CAMBIOS["W74"], curW74, w74_estado, flagAveria_Tig7473 == 1, tic);
+        procesarCambioGeneral("W75", TABLA_CAMBIOS["W75"], curW75, w75_estado, flagAveria_Tig75 == 1, tic);
+    }
+
+    setInterval(function() {
+        tic = !tic;
+        renderizarTodosLosCambios();
+        Object.keys(panesGeneral).forEach(function(nombrePan) { actualizarPAN(nombrePan); });
+        pW();
+    }, 500);
+
+    function actualizarPAN(nombrePan) {
+        var p = panesGeneral[nombrePan];  
+        if (!p) return;
+        var elAlto = document.getElementById(p.idAlto);
+        var elBajo = document.getElementById(p.idBajo);
+        if (!elAlto || !elBajo) return;
+
+        elAlto.className = "ind-alto";
+        elBajo.className = "ind-bajo";
+
+        var mostrarLuz = (Number(p.av) === 0) ? tic : true;
+        if (!mostrarLuz) return;
+
+        if (Number(p.pos) === 0) elAlto.classList.add('pan-amarillo-on');
+        else if (Number(p.pos) === 1) elBajo.classList.add('pan-rojo-on');
+    }
+
+    function pW() {
+        var lp7071 = document.getElementById('LW7071P'), lm7071 = document.getElementById('LW7071M'), la7071 = document.getElementById('AW7071');
+        var lp7473 = document.getElementById('LW7473P'), lm7473 = document.getElementById('LW7473M'), la7473 = document.getElementById('AW7473');
+        var lp72 = document.getElementById('LW72P'), lm72 = document.getElementById('LW72M'), la72 = document.getElementById('AW72');
+        var lp75 = document.getElementById('LW75P'), lm75 = document.getElementById('LW75M'), la75 = document.getElementById('AW75');
+
+        if(la7071) la7071.className = flagAveria_Tig7071 == 1 ? "led-rd l-red" : "led-rd";
+        if(lp7071) lp7071.className = (curW70 == "1" && curW71 == "1") ? "led-rd l-white" : "led-rd";
+        if(lm7071) lm7071.className = (curW70 != "1" || curW71 != "1") ? "led-rd l-white" : "led-rd";
+        
+        if(la7473) la7473.className = flagAveria_Tig7473 == 1 ? "led-rd l-red" : "led-rd";
+        if(lp7473) lp7473.className = (curW74 == "1" && curW73 == "1") ? "led-rd l-white" : "led-rd";
+        if(lm7473) lm7473.className = (curW74 != "1" || curW73 != "1") ? "led-rd l-white" : "led-rd";
+
+        if(la72) la72.className = flagAveria_Tig72 == 1 ? "led-rd l-red" : "led-rd";
+        if(lp72) lp72.className = (curW72 == "1") ? "led-rd l-white" : "led-rd";
+        if(lm72) lm72.className = (curW72 != "1") ? "led-rd l-white" : "led-rd";
+        
+        if(la75) la75.className = flagAveria_Tig75 == 1 ? "led-rd l-red" : "led-rd";
+        if(lp75) lp75.className = (curW75 == "1") ? "led-rd l-white" : "led-rd";
+        if(lm75) lm75.className = (curW75 != "1") ? "led-rd l-white" : "led-rd";
+    }
+
+    function estaCambioEnclavado() {
+        if (estadoCDV1 === 1 && estadoCDV2 === 1) return true;
+        if (estadoEnclavamientosTigre["EW70"] == 1 || estadoEnclavamientosTigre["EW71"] == 1 || estadoEnclavamientosTigre["EW72"] == 1 || estadoEnclavamientosTigre["EW73"] == 1 || estadoEnclavamientosTigre["EW74"] == 1 || estadoEnclavamientosTigre["EW75"] == 1) return true;
+        return false;
+    }
+
+    function procesarEnclavamientosCambios(datosEnclav) {
+        if (!datosEnclav) datosEnclav = {};
+        estadoEnclavamientosTigre = datosEnclav;
+
+        var parejasCambios = [
+            { ids: ["EW70", "EW71"], claves: ["EW70", "ew70", "EW71", "ew71", "W70", "W71", "W7071"] },
+            { ids: ["EW74", "EW73"], claves: ["EW74", "ew74", "EW73", "ew73", "W74", "W73", "W7473"] },
+            { ids: ["EW72"], claves: ["EW72", "ew72", "W72"] },
+            { ids: ["EW75"], claves: ["EW75", "ew75", "W75"] }
+        ];
+
+        parejasCambios.forEach(function(pareja) {
+            var enclavado = false;
+            pareja.claves.forEach(function(clave) {
+                if (datosEnclav[clave] == 1 || datosEnclav[clave] == "1") enclavado = true;
+            });
+            pareja.ids.forEach(function(idHtml) {
+                var el = document.getElementById(idHtml);
+                if (el) {
+                    el.style.backgroundColor = enclavado ? "#0000FF" : "#ffffff";
+                    el.style.borderColor = enclavado ? "#0000FF" : "#ffffff";
+                    el.style.boxShadow = enclavado ? "0 0 14px #0000FF" : "none";
+                }
+            });
+        });
+
+        var enclavamientosSenales = [
+            { id: "ESAT", claves: ["ESAT", "esat", "sA-TIG", "A-TIG"] },
+            { id: "ESZ1", claves: ["ESZ1", "esz1", "sZ1-TIG", "Z1-TIG"] },
+            { id: "ESZ2", claves: ["ESZ2", "esz2", "sZ2-TIG", "Z2-TIG"] },
+            { id: "ESZ3", claves: ["ESZ3", "esz3", "sZ3-TIG", "Z3-TIG"] },
+            { id: "ESZ4", claves: ["ESZ4", "esz4", "sZ4-TIG", "Z4-TIG"] }
+        ];
+
+        enclavamientosSenales.forEach(function(item) {
+            var enclavadoSeñal = false;
+            item.claves.forEach(function(clave) {
+                if (datosEnclav[clave] == 1 || datosEnclav[clave] == "1") enclavadoSeñal = true;
+            });
+            var elSeñal = document.getElementById(item.id);
+            if (elSeñal) {
+                elSeñal.style.backgroundColor = enclavadoSeñal ? "#0000FF" : "#ffffff";
+                elSeñal.style.borderColor = enclavadoSeñal ? "#0000FF" : "#ffffff";
+                elSeñal.style.boxShadow = enclavadoSeñal ? "0 0 14px #0000FF" : "none";
+            }
+        });
+    }
+
+    function procesarDatosTrafico(datosTrafico, sufijoPanel) {
+        if (!datosTrafico) return;
+        if (sufijoPanel === "T") {
+            if (datosTrafico["CDV1"] !== undefined) estadoCDV1 = Number(datosTrafico["CDV1"]);
+            if (datosTrafico["CDV2"] !== undefined) estadoCDV2 = Number(datosTrafico["CDV2"]);
+        }
+
+        var mapeoLeds = { "CDV1": "led-CDV1_" + sufijoPanel, "CDV2": "led-CDV2_" + sufijoPanel, "RF": "led-RF_" + sufijoPanel, "RU": "led-RU_" + sufijoPanel };
+        Object.keys(mapeoLeds).forEach(function(claveKey) {
+            var ledEl = document.getElementById(mapeoLeds[claveKey]);
+            if (ledEl) {
+                var valor = datosTrafico[claveKey] !== undefined ? datosTrafico[claveKey] : datosTrafico[claveKey.toLowerCase()];
+                if (valor === 1 || valor === "1" || valor === true) {
+                    ledEl.className = (claveKey === "CDV1" || claveKey === "CDV2") ? "led-10mm l-on-w" : "led-10mm l-on-b";
+                } else {
+                    ledEl.className = "led-10mm";
+                }
+            }
+        });
+    }
+
+    function procesarBloqueSenales(dataSenales) {
+        if(!dataSenales) return;
+        estadoSenalesTigre = dataSenales;
+
+        Object.keys(dataSenales).forEach(function(clave) {
+            var idHtmlBase = clave.trim() + '_base';
+            var base = document.getElementById(idHtmlBase) || document.getElementById(clave.toLowerCase() + '_base') || document.getElementById(clave.toUpperCase() + '_base');
+            if(base) {
+                var estado = Number(dataSenales[clave]);
+                base.classList.remove('f-rojo', 'f-verde', 'f-maniobra');
+                if(estado === 1) base.classList.add('f-verde');
+                else if(estado === 2) base.classList.add('f-maniobra');
+                else base.classList.add('f-rojo');
+            }
+        });
+    }
+
+    var panesGeneral = {
+        "MARABOTTO": { pos: 0, av: 1, idAlto: 'B_MAR_A', idBajo: 'B_MAR_B' }
+    };
+
+    db.ref('cabinas/tigre').on('value', function(snapshot) {
+        var dataTg = snapshot.val();
+        if(!snapshot.exists() || !dataTg) return;
+
+        var led = document.getElementById('indicadortigre');
+        if (led && dataTg.status) {
+            led.className = Number(dataTg.status.status) === 1 ? 'led-status led-on' : 'led-status led-off';
+        }
+
+        if (dataTg.vias) {
+            estadoViasTigre = dataTg.vias;
+            Object.keys(dataTg.vias).forEach(function(id) {
+                var idL = id.toLowerCase().trim();
+
+                if (idL.includes('plus')) return;
+
+                var val = dataTg.vias[id];
+                var el = document.getElementById(id) || document.getElementById(idL) || document.getElementById(id.toUpperCase()) || document.getElementById("c" + idL);
+                if (el) {
+                    setEstadoCircuito(el.id, val);
+                }
+            });
+
+            if(dataTg.vias["w71pm"] !== undefined) w71_estado = dataTg.vias["w71pm"];
+            if(dataTg.vias["w70pm"] !== undefined) w70_estado = dataTg.vias["w70pm"];
+            if(dataTg.vias["w73pm"] !== undefined) w73_estado = dataTg.vias["w73pm"];
+            if(dataTg.vias["w74pm"] !== undefined) w74_estado = dataTg.vias["w74pm"];
+            if(dataTg.vias["w75pm"] !== undefined) w75_estado = dataTg.vias["w75pm"];
+            if(dataTg.vias["w72pm"] !== undefined) w72_estado = dataTg.vias["w72pm"];
+        }
+
+        if (dataTg.senales) { 
+            procesarBloqueSenales(dataTg.senales); 
+        }
+
+        if (dataTg.cambios) {
+            if (dataTg.cambios.W7071 !== undefined) { let v = dataTg.cambios.W7071.toString(); curW71 = v; curW70 = v; }
+            if (dataTg.cambios.W7473 !== undefined) { let v = dataTg.cambios.W7473.toString(); curW73 = v; curW74 = v; }
+            if (dataTg.cambios.W72 !== undefined) { let v = dataTg.cambios.W72.toString(); curW72 = v; }
+            if (dataTg.cambios.W75 !== undefined) { let v = dataTg.cambios.W75.toString(); curW75 = v; }
+            if (dataTg.cambios.AW7071 !== undefined) flagAveria_Tig7071 = parseInt(dataTg.cambios.AW7071);
+            if (dataTg.cambios.AW7473 !== undefined) flagAveria_Tig7473 = parseInt(dataTg.cambios.AW7473);
+            if (dataTg.cambios.AW72 !== undefined) flagAveria_Tig72 = parseInt(dataTg.cambios.AW72);
+            if (dataTg.cambios.AW75 !== undefined) flagAveria_Tig75 = parseInt(dataTg.cambios.AW75);
+        }
+
+        var datosEncTg = dataTg.enclavamientos || dataTg;
+        procesarEnclavamientosCambios(datosEncTg);
+
+        var valorItinerario = dataTg.itinerario_tigre !== undefined ? dataTg.itinerario_tigre : 0;
+        actualizarCartelEspecifico('cartel_ruta_tigre', 'texto_ruta_tigre', valorItinerario);
+
+        var traficoTig = dataTg.trafico || dataTg;
+        procesarDatosTrafico(traficoTig, "T");
+
+        var datosPanesTg = dataTg.panes || {};
+        Object.keys(datosPanesTg).forEach(function(nombrePan) {
+            var infoPan = datosPanesTg[nombrePan];
+            if (panesGeneral[nombrePan] && infoPan) {
+                if (infoPan.ESTADO !== undefined) panesGeneral[nombrePan].pos = Number(infoPan.ESTADO);
+                if (infoPan.AV !== undefined) panesGeneral[nombrePan].av = Number(infoPan.AV);
+            }
+        });
+
+        renderizarTodosLosCambios();
+        pW();
+    });
+
+    function setEstadoCircuito(idCircuito, numEstado) {
+        const el = document.getElementById(idCircuito);
+        if (!el) return;
+
+        const estados = { 3: 'via-fantasma', 0: 'libreconI', 1: 'ocupado', 2: 'libresinI', 4: 'maniobra', 5: 'libredeslizamiento', 6: 'zonasinseñalizar' };
+        const esArriba = el.classList.contains('v-arriba');
+        const esAbajo = el.classList.contains('v-abajo');
+        const esDiagonal = el.classList.contains('diagonal');
+        
+        let nuevasClases = 'via';
+        if (esArriba) nuevasClases += ' v-arriba';
+        if (esAbajo) nuevasClases += ' v-abajo';
+        if (esDiagonal) nuevasClases += ' diagonal';
+        
+        el.className = nuevasClases; 
+        if (estados[numEstado]) el.classList.add(estados[numEstado]);
+    }
+
+    function cerrarTodosLosMenus() {
+        document.getElementById('menuSiemensAguja').style.display = 'none';
+        document.getElementById('menuSiemensSenal').style.display = 'none';
+        document.getElementById('menuOpcionesRuta').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ1').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ2').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ3').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ4').style.display = 'none';
+        document.getElementById('menuSiemensCD').style.display = 'none';
+        document.getElementById('menuSiemensManiobra').style.display = 'none';
+        document.getElementById('menuOpcionesManiobraS72A').style.display = 'none';
+        ocultarCartelCD();
+    }
+
+    function mostrarCartelAdvertencia(posX, posY, texto) {
+        var cartel = document.getElementById('cartelBloqueoCD');
+        if (!cartel) return;
+        cartel.innerHTML = "🛑 " + texto;
+        cartel.style.left = (posX - 40) + 'px';
+        cartel.style.top = (posY - 35) + 'px';
+        cartel.style.display = 'block';
+        if (timerCartelCD) clearTimeout(timerCartelCD);
+        timerCartelCD = setTimeout(ocultarCartelCD, 3000);
+    }
+
+    function ocultarCartelCD() {
+        var cartel = document.getElementById('cartelBloqueoCD');
+        if (cartel) cartel.style.display = 'none';
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.menu-siemens') && !e.target.closest('.nombre-cambio') && !e.target.closest('.led-enclav') && !e.target.closest('.senal-unificada') && !e.target.closest('.cd-via-panelT')) {
+            cerrarTodosLosMenus();
+        }
+    });
+
+    function abrirMenuAguja(event, idAguja, posX, posY) {
+        if (event) event.stopPropagation();
+        cerrarTodosLosMenus();
+        if (estaCambioEnclavado()) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO: CAMBIO ENCLAVADO");
+            return;
+        }
+        agujaSeleccionada = idAguja;
+        const menu = document.getElementById('menuSiemensAguja');
+        document.getElementById('headerAgujaSiemens').innerText = idAguja.toUpperCase();
+        menu.style.left = posX + 'px';
+        menu.style.top = posY + 'px';
+        menu.style.display = 'block';
+    }
+
+    function confirmarMoverAguja() {
+        if (!agujaSeleccionada) return;
+        var nombreCambioRef = "";
+        var nombreAveriaRef = "";
+        var estadoActual = "1";
+
+        if (agujaSeleccionada.includes('70') || agujaSeleccionada.includes('71')) {
+            nombreCambioRef = 'W7071'; nombreAveriaRef = 'AW7071'; estadoActual = curW70;
+        } else if (agujaSeleccionada.includes('74') || agujaSeleccionada.includes('73')) {
+            nombreCambioRef = 'W7473'; nombreAveriaRef = 'AW7473'; estadoActual = curW73;
+        } else if (agujaSeleccionada.includes('72')) {
+            nombreCambioRef = 'W72'; nombreAveriaRef = 'AW72'; estadoActual = curW72;
+        } else if (agujaSeleccionada.includes('75')) {
+            nombreCambioRef = 'W75'; nombreAveriaRef = 'AW75'; estadoActual = curW75;
+        }
+
+        var nuevoEstado = (estadoActual == "1") ? 0 : 1;
+
+        var updates = {};
+        updates['cabinas/tigre/cambios/' + nombreAveriaRef] = 1;
+        db.ref().update(updates);
+
+        setTimeout(function() {
+            var updatesFinales = {};
+            updatesFinales['cabinas/tigre/cambios/' + nombreCambioRef] = nuevoEstado;
+            updatesFinales['cabinas/tigre/cambios/' + nombreAveriaRef] = 0;
+            db.ref().update(updatesFinales);
+        }, 12000);
+
+        cerrarTodosLosMenus();
+    }
+
+    function abrirMenuCD(event, cdvId, posX, posY) { 
+        if (event) event.stopPropagation();
+        cerrarTodosLosMenus();
+        cdvSeleccionado = cdvId;
+        
+        const menu = document.getElementById('menuSiemensCD');
+        const contOpciones = document.getElementById('contenedorOpcionesCD');
+        document.getElementById('headerCDSiemens').innerText = "TIGRE - " + cdvId;
+
+        var estadoActual = (cdvId === 'CDV1') ? estadoCDV1 : estadoCDV2;
+
+        if (estadoActual === 1) {
+            contOpciones.innerHTML = `
+                <div class="menu-siemens-item" onclick="enviarOrdenCD(0)" style="color: #b30000;">
+                    Cancelar ${cdvId}
+                </div>
+            `;
+        } else {
+            contOpciones.innerHTML = `
+                <div class="menu-siemens-item" onclick="enviarOrdenCD(1)" style="color: #000000;">
+                    Establecer ${cdvId}
+                </div>
+            `;
+        }
+
+        menu.style.left = posX + 'px';
+        menu.style.top = posY + 'px';
+        menu.style.display = 'block';
+    }
+
+    function enviarOrdenCD(estado) {
+        if (!cdvSeleccionado) return;
+        db.ref('cabinas/tigre/trafico/' + cdvSeleccionado).set(estado);
+        cerrarTodosLosMenus();
+    }
+
+    function abrirMenuSenal(event, idSenal, viaAsociada, posX, posY) {
+        if (event) event.stopPropagation();
+        cerrarTodosLosMenus();
+
+        if (hayAlgunaManiobraActiva()) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO: RUTA DE MANIOBRA ARMADA");
+            return;
+        }
+
+        var estadoActualSenal = 0;
+        if (estadoSenalesTigre["s" + idSenal] !== undefined) estadoActualSenal = Number(estadoSenalesTigre["s" + idSenal]);
+        else if (estadoSenalesTigre[idSenal] !== undefined) estadoActualSenal = Number(estadoSenalesTigre[idSenal]);
+
+        if (estadoActualSenal === 0 && hayOtraRutaArmadaPorEnclavamiento(idSenal)) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO RUTA ARMADA");
+            return;
+        }
+        
+        if (estadoCDV1 === 1 && estadoCDV2 === 1 && estadoActualSenal === 0) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO: CD ACTIVA");
+            return;
+        }
+
+        senalSeleccionada = idSenal;
+        viaAsociadaSeleccionada = viaAsociada;
+
+        const menu = document.getElementById('menuSiemensSenal');
+        document.getElementById('headerSenalSiemens').innerText = "SEÑAL " + idSenal;
+
+        var btnEstablecer = document.getElementById('btnEstablecerRuta');
+        var btnCancelar = document.getElementById('btnCancelarRuta');
+        var btnPeligro = document.getElementById('btnSenalPeligro');
+
+        if (btnEstablecer) btnEstablecer.style.display = 'flex';
+        if (btnCancelar) btnCancelar.style.display = 'flex';
+        if (btnPeligro) btnPeligro.style.display = 'flex';
+
+        var idLimpio = idSenal.toUpperCase().replace('S', '').trim();
+        var relEnclavamiento = 'ESAT';
+        if (idLimpio.includes('Z')) {
+            relEnclavamiento = 'ES' + idLimpio.replace('-TIG', '');
+        }
+
+        var rutaArmada = (Number(estadoEnclavamientosTigre[relEnclavamiento] || 0) === 1);
+        var rutaDesArmada = (Number(estadoEnclavamientosTigre[relEnclavamiento] || 0) === 0);
+
+        if (estadoActualSenal === 1 && rutaArmada) {
+            btnPeligro.style.display = 'flex';
+            btnCancelar.style.display = 'none';
+            btnEstablecer.style.display = 'none';
+        } else if (estadoActualSenal === 0 && rutaArmada) {
+            btnPeligro.style.display = 'none';
+            btnCancelar.style.display = 'flex';
+            btnEstablecer.style.display = 'none';
+        } else if (estadoActualSenal === 0 && rutaDesArmada) {
+            btnPeligro.style.display = 'none';
+            btnCancelar.style.display = 'none';
+            btnEstablecer.style.display = 'flex';
+        } 
+
+        if (idLimpio.includes('Z')) {
+            btnEstablecer.setAttribute('onclick', "mostrarOpcionesRutasZ(event)");
+        } else {
+            btnEstablecer.setAttribute('onclick', "mostrarOpcionesRutas(event)");
+        }
+
+        menu.style.left = (posX - 20) + 'px';
+        menu.style.top = (posY - 100) + 'px';
+        menu.style.display = 'block';
+    }
+
+    function mostrarOpcionesRutas(event) {
+        if (event) event.stopPropagation();
+        var menuPrincipal = document.getElementById('menuSiemensSenal');
+        var rect = menuPrincipal.getBoundingClientRect();
+        
+        var subMenu = document.getElementById('menuOpcionesRuta');
+        subMenu.style.left = (window.scrollX + rect.right + 2) + 'px';
+        subMenu.style.top = (window.scrollY + rect.top) + 'px';
+        subMenu.style.display = 'block';
+    }
+
+    function mostrarOpcionesRutasZ(event) {
+        if (event) event.stopPropagation();
+        
+        // Cerramos todos los menús Z primero
+        document.getElementById('menuOpcionesRutaZ1').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ2').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ3').style.display = 'none';
+        document.getElementById('menuOpcionesRutaZ4').style.display = 'none';
+
+        var menuPrincipal = document.getElementById('menuSiemensSenal');
+        var rect = menuPrincipal.getBoundingClientRect();
+        var subMenu;
+
+        var idS = senalSeleccionada ? senalSeleccionada.toUpperCase() : '';
+        if (idS.includes('Z1')) subMenu = document.getElementById('menuOpcionesRutaZ1');
+        else if (idS.includes('Z2')) subMenu = document.getElementById('menuOpcionesRutaZ2');
+        else if (idS.includes('Z3')) subMenu = document.getElementById('menuOpcionesRutaZ3');
+        else if (idS.includes('Z4')) subMenu = document.getElementById('menuOpcionesRutaZ4');
+
+        if (subMenu) {
+            subMenu.style.left = (window.scrollX + rect.right + 2) + 'px';
+            subMenu.style.top = (window.scrollY + rect.top) + 'px';
+            subMenu.style.display = 'block';
+        }
+    }
+
+    function accionSiemensSenal(tipoAccion, rutaDestino) {
+        if (!senalSeleccionada) return;
+        
+        if (estadoCDV1 === 1 && estadoCDV2 === 1) {
+            var menuEl = document.getElementById('menuSiemensSenal');
+            var rectM = menuEl.getBoundingClientRect();
+            mostrarCartelAdvertencia(rectM.left + 50, rectM.top + 50, "PROHIBIDO: CD ACTIVA");
+            cerrarTodosLosMenus();
+            return;
+        }
+
+        var idLimpio = senalSeleccionada.toUpperCase().replace('S', '').trim();
+        var updates = {};
+
+        if (tipoAccion === 'establecer_ruta') {
+            var destinoVal = Number(rutaDestino);
+
+            var reqW7071 = 1, reqW7473 = 1, reqW72 = 1, reqW75 = 1;
+            switch(destinoVal) {
+                case 1: reqW7071 = 1; reqW7473 = 1; break; 
+                case 2: reqW7071 = 0; reqW7473 = 1; reqW72 = 1; break; 
+                case 3: reqW7071 = 0; reqW72 = 0; reqW75 = 1; break; 
+                case 4: reqW7071 = 0; reqW72 = 0; reqW75 = 0; break; 
+            }
+
+            var mueve7071 = (Number(curW70) !== reqW7071 || Number(curW71) !== reqW7071);
+            var mueve7473 = (destinoVal <= 2 && (Number(curW73) !== reqW7473 || Number(curW74) !== reqW7473));
+            var mueve72 = ((destinoVal === 2 || destinoVal === 3 || destinoVal === 4) && Number(curW72) !== reqW72);
+            var mueve75 = ((destinoVal === 3 || destinoVal === 4) && Number(curW75) !== reqW75);
+
+            var requiereMovimiento = mueve7071 || mueve7473 || mueve72 || mueve75;
+
+            if (requiereMovimiento) {
+                if (mueve7071) updates['cabinas/tigre/cambios/AW7071'] = 1;
+                if (mueve7473) updates['cabinas/tigre/cambios/AW7473'] = 1;
+                if (mueve72) updates['cabinas/tigre/cambios/AW72'] = 1;
+                if (mueve75) updates['cabinas/tigre/cambios/AW75'] = 1;
+                
+                db.ref().update(updates);
+
+                setTimeout(function() {
+                    var updatesFinales = {};
+                    updatesFinales['cabinas/tigre/senales/' + senalSeleccionada] = 1;
+                    updatesFinales['cabinas/tigre/itinerario_tigre'] = destinoVal;
+                    updatesFinales['cabinas/tigre/enclavamientos/ESAT'] = 1;
+
+                    updatesFinales['cabinas/tigre/senales/sA-TIG'] = 1;
+                    updatesFinales['cabinas/tigre/senales/sZ1-TIG'] = 0;
+                    updatesFinales['cabinas/tigre/senales/sZ2-TIG'] = 0;
+                    updatesFinales['cabinas/tigre/senales/sZ3-TIG'] = 0;
+                    updatesFinales['cabinas/tigre/senales/sZ4-TIG'] = 0;
+                    updatesFinales['cabinas/tigre/senales/s72a'] = 0;
+                    updatesFinales['cabinas/tigre/senales/s73a'] = 0;
+                    updatesFinales['cabinas/tigre/senales/s74a'] = 0;
+                    updatesFinales['cabinas/tigre/senales/s75c'] = 0;
+                    updatesFinales['cabinas/tigre/senales/s75b'] = 0;
+
+                    updatesFinales['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+                    updatesFinales['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+                    updatesFinales['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+                    updatesFinales['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+
+                    if (mueve7071) { updatesFinales['cabinas/tigre/cambios/AW7071'] = 0; updatesFinales['cabinas/tigre/cambios/W7071'] = reqW7071; }
+                    if (mueve7473) { updatesFinales['cabinas/tigre/cambios/AW7473'] = 0; updatesFinales['cabinas/tigre/cambios/W7473'] = reqW7473; }
+                    if (mueve72) { updatesFinales['cabinas/tigre/cambios/AW72'] = 0; updatesFinales['cabinas/tigre/cambios/W72'] = reqW72; }
+                    if (mueve75) { updatesFinales['cabinas/tigre/cambios/AW75'] = 0; updatesFinales['cabinas/tigre/cambios/W75'] = reqW75; }
+
+                    if (destinoVal === 1) {
+                        updatesFinales['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        var circuitosFSA1 = ['w71pm', 'w73pm', 'cz1'];
+                        circuitosFSA1.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinales['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (destinoVal === 2) {
+                        updatesFinales['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        var circuitosFSA2 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w74pm', 'cz2'];
+                        circuitosFSA2.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinales['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (destinoVal === 3) {
+                        updatesFinales['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSA3 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'cz3'];
+                        circuitosFSA3.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinales['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (destinoVal === 4) {
+                        updatesFinales['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinales['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSA4 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'cz4'];
+                        circuitosFSA4.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinales['cabinas/tigre/vias/' + idC] = 0; });
+                    }
+
+                    db.ref().update(updatesFinales);
+                }, 12000);
+
+            } else {
+                updates['cabinas/tigre/senales/' + senalSeleccionada] = 1;
+                updates['cabinas/tigre/itinerario_tigre'] = destinoVal;
+                updates['cabinas/tigre/enclavamientos/ESAT'] = 1;
+
+                updates['cabinas/tigre/senales/sA-TIG'] = 1;
+                updates['cabinas/tigre/senales/sZ1-TIG'] = 0;
+                updates['cabinas/tigre/senales/sZ2-TIG'] = 0;
+                updates['cabinas/tigre/senales/sZ3-TIG'] = 0;
+                updates['cabinas/tigre/senales/sZ4-TIG'] = 0;
+                updates['cabinas/tigre/senales/s72a'] = 0;
+                updates['cabinas/tigre/senales/s73a'] = 0;
+                updates['cabinas/tigre/senales/s74a'] = 0;
+                updates['cabinas/tigre/senales/s75c'] = 0;
+                updates['cabinas/tigre/senales/s75b'] = 0;
+
+                updates['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+                updates['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+                updates['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+                updates['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+
+                switch(destinoVal) {
+                    case 1:
+                        updates['cabinas/tigre/cambios/W7071'] = 1;
+                        updates['cabinas/tigre/cambios/W7473'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        var circuitosFSA1 = ['w71pm', 'w73pm', 'cz1'];
+                        circuitosFSA1.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+                        break;
+                    case 2:
+                        updates['cabinas/tigre/cambios/W7071'] = 0;
+                        updates['cabinas/tigre/cambios/W7473'] = 1;
+                        updates['cabinas/tigre/cambios/W72'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        var circuitosFSA2 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w74pm', 'cz2'];
+                        circuitosFSA2.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+                        break;
+                    case 3:
+                        updates['cabinas/tigre/cambios/W7071'] = 0;
+                        updates['cabinas/tigre/cambios/W72'] = 0;
+                        updates['cabinas/tigre/cambios/W75'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSA3 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'cz3'];
+                        circuitosFSA3.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+                        break;
+                    case 4:
+                        updates['cabinas/tigre/cambios/W7071'] = 0;
+                        updates['cabinas/tigre/cambios/W72'] = 0;
+                        updates['cabinas/tigre/cambios/W75'] = 0;
+                        updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSA4 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'cz4'];
+                        circuitosFSA4.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+                        break;
+                }
+                db.ref().update(updates);
+            }
+
+        } else if (tipoAccion === 'establecer_ruta_z_opcion') {
+            var opcionZ = Number(rutaDestino);
+
+            var reqW7071_z = 1, reqW7473_z = 0, reqW72_z = 1, reqW75_z = 0;
+            if (opcionZ === 1) { 
+                reqW7071_z = 1; reqW7473_z = 0; reqW72_z = 1;
+            } else if (opcionZ === 2) { 
+                reqW7071_z = 1; reqW7473_z = 1; reqW72_z = 1;
+            } else if (opcionZ === 3) { 
+                reqW7071_z = 1; reqW72_z = 0; reqW75_z = 1;
+            } else if (opcionZ === 4) { 
+                reqW7071_z = 1; reqW72_z = 0; reqW75_z = 0;
+            }
+
+            var m7071_z = (Number(curW70) !== reqW7071_z || Number(curW71) !== reqW7071_z);
+            var m7473_z = ((opcionZ === 1 || opcionZ === 2) && (Number(curW73) !== reqW7473_z || Number(curW74) !== reqW7473_z));
+            var m72_z = (Number(curW72) !== reqW72_z); 
+            var m75_z = ((opcionZ === 3 || opcionZ === 4) && Number(curW75) !== reqW75_z);
+
+            var reqMov_z = m7071_z || m7473_z || m72_z || m75_z;
+
+            if (reqMov_z) {
+                if (m7071_z) updates['cabinas/tigre/cambios/AW7071'] = 1;
+                if (m7473_z) updates['cabinas/tigre/cambios/AW7473'] = 1;
+                if (m72_z) updates['cabinas/tigre/cambios/AW72'] = 1;
+                if (m75_z) updates['cabinas/tigre/cambios/AW75'] = 1;
+
+                db.ref().update(updates);
+
+                setTimeout(function() {
+                    var updatesFinalesZ = {};
+
+                    updatesFinalesZ['cabinas/tigre/senales/sA-TIG'] = 0;
+                    updatesFinalesZ['cabinas/tigre/senales/sZ1-TIG'] = (opcionZ === 1) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/senales/sZ2-TIG'] = (opcionZ === 2) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/senales/sZ3-TIG'] = (opcionZ === 3) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/senales/sZ4-TIG'] = (opcionZ === 4) ? 1 : 0;
+
+                    updatesFinalesZ['cabinas/tigre/senales/s72a'] = 0;
+                    updatesFinalesZ['cabinas/tigre/senales/s73a'] = 0;
+                    updatesFinalesZ['cabinas/tigre/senales/s74a'] = 0;
+                    updatesFinalesZ['cabinas/tigre/senales/s75c'] = 0;
+                    updatesFinalesZ['cabinas/tigre/senales/s75b'] = 0;
+
+                    updatesFinalesZ['cabinas/tigre/enclavamientos/ESZ1'] = (opcionZ === 1) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/enclavamientos/ESZ2'] = (opcionZ === 2) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/enclavamientos/ESZ3'] = (opcionZ === 3) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/enclavamientos/ESZ4'] = (opcionZ === 4) ? 1 : 0;
+                    updatesFinalesZ['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+                    if (m7071_z) { updatesFinalesZ['cabinas/tigre/cambios/AW7071'] = 0; updatesFinalesZ['cabinas/tigre/cambios/W7071'] = reqW7071_z; }
+                    if (m7473_z) { updatesFinalesZ['cabinas/tigre/cambios/AW7473'] = 0; updatesFinalesZ['cabinas/tigre/cambios/W7473'] = reqW7473_z; }
+                    if (m72_z) { updatesFinalesZ['cabinas/tigre/cambios/AW72'] = 0; updatesFinalesZ['cabinas/tigre/cambios/W72'] = reqW72_z; }
+                    if (m75_z) { updatesFinalesZ['cabinas/tigre/cambios/AW75'] = 0; updatesFinalesZ['cabinas/tigre/cambios/W75'] = reqW75_z; }
+
+                    if (opcionZ === 1) {
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        var circuitosFSZ1 = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm', 'c2z2'];
+                        circuitosFSZ1.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesZ['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (opcionZ === 2) {
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW73'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW74'] = 1;
+                        var circuitosFSZ2 = ['w74pm', 'w72pm', 'ca-tig', 'w70pm', 'c2z2'];
+                        circuitosFSZ2.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesZ['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (opcionZ === 3) {
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSZ3 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'c2z2'];
+                        circuitosFSZ3.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesZ['cabinas/tigre/vias/' + idC] = 0; });
+                    } else if (opcionZ === 4) {
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW70'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW71'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW72'] = 1;
+                        updatesFinalesZ['cabinas/tigre/enclavamientos/EW75'] = 1;
+                        var circuitosFSZ4 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'c2z2'];
+                        circuitosFSZ4.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesZ['cabinas/tigre/vias/' + idC] = 0; });
+                    }
+
+                    db.ref().update(updatesFinalesZ);
+                }, 12000);
+
+            } else {
+                updates['cabinas/tigre/senales/sA-TIG'] = 0;
+                updates['cabinas/tigre/senales/sZ1-TIG'] = (opcionZ === 1) ? 1 : 0;
+                updates['cabinas/tigre/senales/sZ2-TIG'] = (opcionZ === 2) ? 1 : 0;
+                updates['cabinas/tigre/senales/sZ3-TIG'] = (opcionZ === 3) ? 1 : 0;
+                updates['cabinas/tigre/senales/sZ4-TIG'] = (opcionZ === 4) ? 1 : 0;
+
+                updates['cabinas/tigre/senales/s72a'] = 0;
+                updates['cabinas/tigre/senales/s73a'] = 0;
+                updates['cabinas/tigre/senales/s74a'] = 0;
+                updates['cabinas/tigre/senales/s75c'] = 0;
+                updates['cabinas/tigre/senales/s75b'] = 0;
+
+                updates['cabinas/tigre/enclavamientos/ESZ1'] = (opcionZ === 1) ? 1 : 0;
+                updates['cabinas/tigre/enclavamientos/ESZ2'] = (opcionZ === 2) ? 1 : 0;
+                updates['cabinas/tigre/enclavamientos/ESZ3'] = (opcionZ === 3) ? 1 : 0;
+                updates['cabinas/tigre/enclavamientos/ESZ4'] = (opcionZ === 4) ? 1 : 0;
+                updates['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+                if (opcionZ === 1) {
+                    updates['cabinas/tigre/cambios/W7071'] = 1;
+                    updates['cabinas/tigre/cambios/W7473'] = 0;
+                    updates['cabinas/tigre/cambios/W72'] = 1;
+
+                    updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+
+                    var circuitosFSZ1 = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm', 'c2z2'];
+                    circuitosFSZ1.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+
+                } else if (opcionZ === 2) {
+                    updates['cabinas/tigre/cambios/W7071'] = 1;
+                    updates['cabinas/tigre/cambios/W7473'] = 1;
+                    updates['cabinas/tigre/cambios/W72'] = 1;
+
+                    updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+
+                    var circuitosFSZ2 = ['w74pm', 'w72pm', 'ca-tig', 'w70pm', 'c2z2'];
+                    circuitosFSZ2.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+
+                } else if (opcionZ === 3) {
+                    updates['cabinas/tigre/cambios/W75'] = 1;
+                    updates['cabinas/tigre/cambios/W72'] = 0;
+                    updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                    updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    var circuitosFSZ3 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'c2z2'];
+                    circuitosFSZ3.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+
+                } else if (opcionZ === 4) {
+                    updates['cabinas/tigre/cambios/W75'] = 0;
+                    updates['cabinas/tigre/cambios/W72'] = 0;
+                    updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                    updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    var circuitosFSZ4 = ['w70pm', 'w71pm', 'w72pm', 'ca-tig', 'w75pm', 'c2z2'];
+                    circuitosFSZ4.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 0; });
+                }
+
+                db.ref().update(updates);
+            }
+
+        } else if (tipoAccion === 'a_peligro') {
+            updates['cabinas/tigre/senales/' + senalSeleccionada] = 0;
+            db.ref().update(updates);
+
+        } else if (tipoAccion === 'cancelar_ruta') {
+            updates['cabinas/tigre/senales/' + senalSeleccionada] = 0;
+            updates['cabinas/tigre/itinerario_tigre'] = 0;
+
+            updates['cabinas/tigre/enclavamientos/ESAT'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+            
+            updates['cabinas/tigre/enclavamientos/EW70'] = 0;
+            updates['cabinas/tigre/enclavamientos/EW71'] = 0;
+            updates['cabinas/tigre/enclavamientos/EW72'] = 0;
+            updates['cabinas/tigre/enclavamientos/EW73'] = 0;
+            updates['cabinas/tigre/enclavamientos/EW74'] = 0;
+            updates['cabinas/tigre/enclavamientos/EW75'] = 0;
+
+            var todosLosCircuitosRutas = [
+                'w71pm', 'w73pm', 'cz1',
+                'w70pm', 'w72pm', 'ca-tig', 'w74pm', 'cz2',
+                'w75pm', 'cz3', 'cz4', 'c2z2'
+            ];
+
+            todosLosCircuitosRutas.forEach(function(idCircuito) {
+                var valActual = Number(estadoViasTigre[idCircuito] || 0);
+                if (valActual !== 1) {
+                    updates['cabinas/tigre/vias/' + idCircuito] = 2;
+                }
+            });
+
+            db.ref().update(updates);
+        }
+        cerrarTodosLosMenus();
+    }
+
+    function cancelarManiobra(idEnana) {
+        if (estadoCDV1 === 1 && estadoCDV2 === 1) return false;
+
+        var updates = {};
+        var enanaKey = idEnana.toLowerCase();
+        
+        updates['cabinas/tigre/senales/s' + enanaKey] = 0;
+        updates['cabinas/tigre/senales/' + idEnana] = 0;
+
+        updates['cabinas/tigre/senales/s72a'] = 0;
+        updates['cabinas/tigre/senales/s73a'] = 0;
+        updates['cabinas/tigre/senales/s74a'] = 0;
+        updates['cabinas/tigre/senales/s75b'] = 0;
+        updates['cabinas/tigre/senales/s75c'] = 0;
+        
+        updates['cabinas/tigre/enclavamientos/EW70'] = 0;
+        updates['cabinas/tigre/enclavamientos/EW71'] = 0;
+        updates['cabinas/tigre/enclavamientos/EW72'] = 0;
+        updates['cabinas/tigre/enclavamientos/EW73'] = 0;
+        updates['cabinas/tigre/enclavamientos/EW74'] = 0;
+        updates['cabinas/tigre/enclavamientos/EW75'] = 0;
+        
+        var circuitosManiobra = ['w73pm', 'w74pm', 'w75pm', 'w72pm', 'ca-tig', 'w70pm', 'c2z2', 'cz1', 'cz2', 'cz3', 'cz4'];
+        circuitosManiobra.forEach(function(idC) {
+            var valActual = Number(estadoViasTigre[idC] || 0);
+            if (valActual !== 1) {
+                updates['cabinas/tigre/vias/' + idC] = 2;
+            }
+        });
+
+        db.ref().update(updates);
+        cerrarTodosLosMenus();
+    }
+
+    function abrirMenuManiobra(event, idEnana, posX, posY) {
+        if (event) event.stopPropagation();
+        cerrarTodosLosMenus();
+
+        var estadoEnanaActual = Number(estadoSenalesTigre["s" + idEnana] || estadoSenalesTigre[idEnana] || estadoSenalesTigre["s" + idEnana.toLowerCase()] || 0);
+
+        const menu = document.getElementById('menuSiemensManiobra');
+        const contOpciones = document.getElementById('contenedorOpcionesManiobra');
+        document.getElementById('headerManiobraSiemens').innerText = "MANIOBRA " + idEnana.toUpperCase();
+        
+        if (hayAlgunaManiobraActiva() && estadoCDV1 === 1 && estadoCDV2 === 1) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO CD ACTIVA");
+            contOpciones.innerHTML = `
+                <div class="menu-siemens-item" onclick="cancelarManiobra('${idEnana}')" style="background: #e8d0d0; color: #900;">Borrar Maniobra Errónea</div>
+            `;
+            menu.style.left = (posX - 20) + 'px';
+            menu.style.top = (posY - 100) + 'px';
+            menu.style.display = 'block';
+            return;
+        }
+
+        if (estadoEnanaActual === 2) {
+            contOpciones.innerHTML = `
+                <div class="menu-siemens-item" onclick="cancelarManiobra('${idEnana}')" style="background: #e8d0d0; color: #900;">Cancelar Maniobra</div>
+            `;
+        } else {
+            if (!sePuedeTrazarManiobra(idEnana)) {
+                var motivoTexto = (estadoCDV1 === 1 && estadoCDV2 === 1) ? "CD ACTIVA" : "OTRA MANIOBRA PUESTA";
+                mostrarCartelAdvertencia(posX, posY, "PROHIBIDO: " + motivoTexto);
+                return;
+            }
+
+            var hayRutaPrincipalArmada = (
+                Number(estadoEnclavamientosTigre["ESAT"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ1"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ2"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ3"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ4"] || 0) === 1
+            );
+
+            if (hayRutaPrincipalArmada) {
+                contOpciones.innerHTML = `<div class="menu-siemens-item deshabilitado">🛑 RUTA PRINCIPAL ARMADA</div>`;
+            } else {
+                var textoRuta = "Autorizar Maniobra";
+                var idLimpio = idEnana.toLowerCase().replace('s', '').trim();
+                if (idLimpio === '73a') textoRuta = "Armar FS73A -> S72A";
+                else if (idLimpio === '74a') textoRuta = "Armar FS74A -> S72A";
+                else if (idLimpio === '75b') textoRuta = "Armar FS75B -> S72A";
+                else if (idLimpio === '75c') textoRuta = "Armar FS75C -> S72A";
+
+                contOpciones.innerHTML = `
+                    <div class="menu-siemens-item" onclick="ejecutarManiobra('${idEnana}')">${textoRuta}</div>
+                `;
+            }
+        }
+
+        menu.style.left = (posX - 20) + 'px';
+        menu.style.top = (posY - 100) + 'px';
+        menu.style.display = 'block';
+    }
+
+    function abrirMenuManiobraS72A_Selector(event, posX, posY) {
+        if (event) event.stopPropagation();
+        cerrarTodosLosMenus();
+
+        var s72aActiva = Number(estadoSenalesTigre["s72a"] || estadoSenalesTigre["72a"] || 0) === 2;
+
+        const subMenu = document.getElementById('menuOpcionesManiobraS72A');
+        const contenedorS72A = document.getElementById('contenedorOpcionesS72A');
+
+        if (hayAlgunaManiobraActiva() && estadoCDV1 === 1 && estadoCDV2 === 1) {
+            mostrarCartelAdvertencia(posX, posY, "PROHIBIDO CD ACTIVA");
+            contenedorS72A.innerHTML = `
+                <div class="menu-siemens-item" onclick="cancelarManiobra('s72a')" style="background: #e8d0d0; color: #900;">Borrar Maniobra Errónea</div>
+            `;
+            subMenu.style.left = (posX - 20) + 'px';
+            subMenu.style.top = (posY - 100) + 'px';
+            subMenu.style.display = 'block';
+            return;
+        }
+
+        if (s72aActiva) {
+            contenedorS72A.innerHTML = `
+                <div class="menu-siemens-item" onclick="cancelarManiobra('s72a')" style="background: #e8d0d0; color: #900;">Cancelar Maniobra</div>
+            `;
+        } else {
+            if (!sePuedeTrazarManiobra('s72a')) {
+                var motivoTexto = (estadoCDV1 === 1 && estadoCDV2 === 1) ? "CD ACTIVA" : "OTRA MANIOBRA PUESTA";
+                mostrarCartelAdvertencia(posX, posY, "PROHIBIDO: " + motivoTexto);
+                return;
+            }
+
+            var hayRutaPrincipalArmada = (
+                Number(estadoEnclavamientosTigre["ESAT"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ1"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ2"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ3"] || 0) === 1 ||
+                Number(estadoEnclavamientosTigre["ESZ4"] || 0) === 1
+            );
+
+            if (hayRutaPrincipalArmada) {
+                contenedorS72A.innerHTML = `<div class="menu-siemens-item deshabilitado">🛑 RUTA PRINCIPAL ARMADA</div>`;
+            } else {
+                contenedorS72A.innerHTML = `
+                  <div class="menu-siemens-item" onclick="ejecutarManiobraS72A('FS72A1')">Armar FS72A1 ➔ S73A</div>
+                  <div class="menu-siemens-item" onclick="ejecutarManiobraS72A('FS72A2')">Armar FS72A2 ➔ S74A</div>
+                  <div class="menu-siemens-item" onclick="ejecutarManiobraS72A('FS72A3')">Armar FS72A3 ➔ S75B</div>
+                  <div class="menu-siemens-item" onclick="ejecutarManiobraS72A('FS72A4')">Armar FS72A4 ➔ S75C</div>
+
+                `;
+            }
+        }
+
+        subMenu.style.left = (posX - 20) + 'px';
+        subMenu.style.top = (posY - 100) + 'px';
+        subMenu.style.display = 'block';
+    }
+
+    function ejecutarManiobraS72A(tipoManiobra) {
+        if (!sePuedeTrazarManiobra('s72a')) {
+            cerrarTodosLosMenus();
+            return;
+        }
+
+        cerrarTodosLosMenus();
+        
+        var reqW70_m = 1, reqW74_m = 0, reqW72_m = 1, reqW75_m = 0;
+        if (tipoManiobra === 'FS72A1') {
+            reqW70_m = 1; reqW74_m = 0; reqW72_m = 1;
+        } else if (tipoManiobra === 'FS72A2') {
+            reqW70_m = 1; reqW74_m = 1; reqW72_m = 1;
+        } else if (tipoManiobra === 'FS72A3') {
+            reqW70_m = 1; reqW72_m = 0; reqW75_m = 1;
+        } else if (tipoManiobra === 'FS72A4') {
+            reqW70_m = 1; reqW72_m = 0; reqW75_m = 0;
+        }
+
+        var m70_m = (Number(curW70) !== reqW70_m || Number(curW71) !== reqW70_m);
+        var m74_m = ((tipoManiobra === 'FS72A1' || tipoManiobra === 'FS72A2') && (Number(curW73) !== reqW74_m || Number(curW74) !== reqW74_m));
+        var m72_m = (Number(curW72) !== reqW72_m);
+        var m75_m = ((tipoManiobra === 'FS72A3' || tipoManiobra === 'FS72A4') && Number(curW75) !== reqW75_m);
+
+        var reqMov_m = m70_m || m74_m || m72_m || m75_m;
+        var updates = {};
+
+        if (reqMov_m) {
+            if (m70_m) updates['cabinas/tigre/cambios/AW7071'] = 1;
+            if (m74_m) updates['cabinas/tigre/cambios/AW7473'] = 1;
+            if (m72_m) updates['cabinas/tigre/cambios/AW72'] = 1;
+            if (m75_m) updates['cabinas/tigre/cambios/AW75'] = 1;
+
+            db.ref().update(updates);
+
+            setTimeout(function() {
+                var updatesFinalesM = {};
+
+                updatesFinalesM['cabinas/tigre/senales/sA-TIG'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/sZ1-TIG'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/sZ2-TIG'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/sZ3-TIG'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/sZ4-TIG'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/s72a'] = 2;
+                updatesFinalesM['cabinas/tigre/senales/s73a'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/s74a'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/s75c'] = 0;
+                updatesFinalesM['cabinas/tigre/senales/s75b'] = 0;
+
+                updatesFinalesM['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+                updatesFinalesM['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+                updatesFinalesM['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+                updatesFinalesM['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+                updatesFinalesM['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+                if (m70_m) { updatesFinalesM['cabinas/tigre/cambios/AW7071'] = 0; updatesFinalesM['cabinas/tigre/cambios/W7071'] = reqW70_m; }
+                if (m74_m) { updatesFinalesM['cabinas/tigre/cambios/AW7473'] = 0; updatesFinalesM['cabinas/tigre/cambios/W7473'] = reqW74_m; }
+                if (m72_m) { updatesFinalesM['cabinas/tigre/cambios/AW72'] = 0; updatesFinalesM['cabinas/tigre/cambios/W72'] = reqW72_m; }
+                if (m75_m) { updatesFinalesM['cabinas/tigre/cambios/AW75'] = 0; updatesFinalesM['cabinas/tigre/cambios/W75'] = reqW75_m; }
+
+                var circuitosManiobra = [];
+                var circuitoResbalamiento = '';
+
+                if (tipoManiobra === 'FS72A1') {
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW74'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW72'] = 1;
+
+                    circuitosManiobra = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitoResbalamiento = 'cz1';
+                } else if (tipoManiobra === 'FS72A2') {
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW74'] = 1;
+
+                    circuitosManiobra = ['w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitoResbalamiento = 'cz2';
+                } else if (tipoManiobra === 'FS72A3') {
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    circuitosManiobra = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitoResbalamiento = 'cz3';
+                } else if (tipoManiobra === 'FS72A4') {
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesM['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    circuitosManiobra = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitoResbalamiento = 'cz4';
+                }
+
+                circuitosManiobra.forEach(idC => {
+                    if (Number(estadoViasTigre[idC] || 0) !== 1) {
+                        updatesFinalesM['cabinas/tigre/vias/' + idC] = 4;
+                    }
+                });
+
+                if (circuitoResbalamiento) {
+                    var estadoActualCz = Number(estadoViasTigre[circuitoResbalamiento] || 0);
+                    if (estadoActualCz !== 1) {
+                        updatesFinalesM['cabinas/tigre/vias/' + circuitoResbalamiento] = (estadoActualCz === 1) ? 1 : 5;
+                    }
+                }
+
+                db.ref().update(updatesFinalesM);
+            }, 12000);
+
+        } else {
+            updates['cabinas/tigre/senales/sA-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ1-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ2-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ3-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ4-TIG'] = 0;
+            updates['cabinas/tigre/senales/s72a'] = 2;
+            updates['cabinas/tigre/senales/s73a'] = 0;
+            updates['cabinas/tigre/senales/s74a'] = 0;
+            updates['cabinas/tigre/senales/s75c'] = 0;
+            updates['cabinas/tigre/senales/s75b'] = 0;
+
+            updates['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+            var circuitosManiobra = [];
+            var circuitoResbalamiento = '';
+
+            if (tipoManiobra === 'FS72A1') {
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+                updates['cabinas/tigre/cambios/W7473'] = 0;
+                updates['cabinas/tigre/cambios/W72'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+
+                circuitosManiobra = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitoResbalamiento = 'cz1';
+
+            } else if (tipoManiobra === 'FS72A2') {
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+                updates['cabinas/tigre/cambios/W7473'] = 1;
+                updates['cabinas/tigre/cambios/W72'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+
+                circuitosManiobra = ['w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitoResbalamiento = 'cz2';
+
+            } else if (tipoManiobra === 'FS72A3') {
+                updates['cabinas/tigre/cambios/W75'] = 1;
+                updates['cabinas/tigre/cambios/W72'] = 0;
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                circuitosManiobra = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitoResbalamiento = 'cz3';
+
+            } else if (tipoManiobra === 'FS72A4') {
+                updates['cabinas/tigre/cambios/W75'] = 0;
+                updates['cabinas/tigre/cambios/W72'] = 0;
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                circuitosManiobra = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitoResbalamiento = 'cz4';
+            }
+
+            circuitosManiobra.forEach(idC => {
+                if (Number(estadoViasTigre[idC] || 0) !== 1) {
+                    updates['cabinas/tigre/vias/' + idC] = 4;
+                }
+            });
+
+            if (circuitoResbalamiento) {
+                var estadoActualCz = Number(estadoViasTigre[circuitoResbalamiento] || 0);
+                if (estadoActualCz !== 1) {
+                    updates['cabinas/tigre/vias/' + circuitoResbalamiento] = (estadoActualCz === 1) ? 1 : 5;
+                }
+            }
+
+            db.ref().update(updates);
+        }
+    }
+
+    function ejecutarManiobra(idEnanaLimpio) {
+        if (!sePuedeTrazarManiobra(idEnanaLimpio)) {
+            cerrarTodosLosMenus();
+            return;
+        }
+
+        var enanaKey = idEnanaLimpio.toLowerCase();
+        
+        var reqW70_em = 1, reqW74_em = 0, reqW72_em = 1, reqW75_em = 0;
+        if (enanaKey === 's73a') {
+            reqW70_em = 1; reqW74_em = 0; reqW72_em = 1;
+        } else if (enanaKey === 's74a') {
+            reqW70_em = 1; reqW74_em = 1; reqW72_em = 1;
+        } else if (enanaKey === 's75b') {
+            reqW70_em = 1; reqW72_em = 0; reqW75_em = 1;
+        } else if (enanaKey === 's75c') {
+            reqW70_em = 1; reqW72_em = 0; reqW75_em = 0;
+        }
+
+        var m70_em = (Number(curW70) !== reqW70_em || Number(curW71) !== reqW70_em);
+        var m74_em = ((enanaKey === 's73a' || enanaKey === 's74a') && (Number(curW73) !== reqW74_em || Number(curW74) !== reqW74_em));
+        var m72_em = (Number(curW72) !== reqW72_em);
+        var m75_em = ((enanaKey === 's75b' || enanaKey === 's75c') && Number(curW75) !== reqW75_em);
+
+        var reqMov_em = m70_em || m74_em || m72_em || m75_em;
+        var updates = {};
+
+        if (reqMov_em) {
+            if (m70_em) updates['cabinas/tigre/cambios/AW7071'] = 1;
+            if (m74_em) updates['cabinas/tigre/cambios/AW7473'] = 1;
+            if (m72_em) updates['cabinas/tigre/cambios/AW72'] = 1;
+            if (m75_em) updates['cabinas/tigre/cambios/AW75'] = 1;
+
+            db.ref().update(updates);
+
+            setTimeout(function() {
+                var updatesFinalesEM = {};
+
+                updatesFinalesEM['cabinas/tigre/senales/sA-TIG'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/sZ1-TIG'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/sZ2-TIG'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/sZ3-TIG'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/sZ4-TIG'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/s72a'] = 0;
+                updatesFinalesEM['cabinas/tigre/senales/s73a'] = (enanaKey === 's73a') ? 2 : 0;
+                updatesFinalesEM['cabinas/tigre/senales/s74a'] = (enanaKey === 's74a') ? 2 : 0;
+                updatesFinalesEM['cabinas/tigre/senales/s75b'] = (enanaKey === 's75b') ? 2 : 0;
+                updatesFinalesEM['cabinas/tigre/senales/s75c'] = (enanaKey === 's75c') ? 2 : 0;
+
+                updatesFinalesEM['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+                updatesFinalesEM['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+                updatesFinalesEM['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+                updatesFinalesEM['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+                updatesFinalesEM['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+                if (m70_em) { updatesFinalesEM['cabinas/tigre/cambios/AW7071'] = 0; updatesFinalesEM['cabinas/tigre/cambios/W7071'] = reqW70_em; }
+                if (m74_em) { updatesFinalesEM['cabinas/tigre/cambios/AW7473'] = 0; updatesFinalesEM['cabinas/tigre/cambios/W7473'] = reqW74_em; }
+                if (m72_em) { updatesFinalesEM['cabinas/tigre/cambios/AW72'] = 0; updatesFinalesEM['cabinas/tigre/cambios/W72'] = reqW72_em; }
+                if (m75_em) { updatesFinalesEM['cabinas/tigre/cambios/AW75'] = 0; updatesFinalesEM['cabinas/tigre/cambios/W75'] = reqW75_em; }
+
+                if (enanaKey === 's73a') {
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW74'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW72'] = 1;
+
+                    var circuitosFS73A = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitosFS73A.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesEM['cabinas/tigre/vias/' + idC] = 4; });
+                    updatesFinalesEM['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+                } else if (enanaKey === 's74a') {
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW73'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW74'] = 1;
+
+                    var circuitosFS74A = ['w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitosFS74A.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesEM['cabinas/tigre/vias/' + idC] = 4; });
+                    updatesFinalesEM['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+                } else if (enanaKey === 's75c') {
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    var circuitosFS75C = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitosFS75C.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesEM['cabinas/tigre/vias/' + idC] = 4; });
+                    updatesFinalesEM['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+                } else if (enanaKey === 's75b') {
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW70'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW71'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW72'] = 1;
+                    updatesFinalesEM['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                    var circuitosFS75B = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                    circuitosFS75B.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updatesFinalesEM['cabinas/tigre/vias/' + idC] = 4; });
+                    updatesFinalesEM['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+                }
+
+                db.ref().update(updatesFinalesEM);
+            }, 12000);
+
+        } else {
+            updates['cabinas/tigre/senales/sA-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ1-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ2-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ3-TIG'] = 0;
+            updates['cabinas/tigre/senales/sZ4-TIG'] = 0;
+            updates['cabinas/tigre/senales/s72a'] = 0;
+            updates['cabinas/tigre/senales/s73a'] = (enanaKey === 's73a') ? 2 : 0;
+            updates['cabinas/tigre/senales/s74a'] = (enanaKey === 's74a') ? 2 : 0;
+            updates['cabinas/tigre/senales/s75b'] = (enanaKey === 's75b') ? 2 : 0;
+            updates['cabinas/tigre/senales/s75c'] = (enanaKey === 's75c') ? 2 : 0;
+
+            updates['cabinas/tigre/enclavamientos/ESZ1'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ2'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ3'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESZ4'] = 0;
+            updates['cabinas/tigre/enclavamientos/ESAT'] = 0;
+
+            if (enanaKey === 's73a') {
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+                updates['cabinas/tigre/cambios/W7473'] = 0;
+                updates['cabinas/tigre/cambios/W72'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+
+                var circuitosFS73A = ['w73pm', 'w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitosFS73A.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 4; });
+                updates['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+            } else if (enanaKey === 's74a') {
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+                updates['cabinas/tigre/cambios/W7473'] = 1;
+                updates['cabinas/tigre/cambios/W72'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW73'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW74'] = 1;
+
+                var circuitosFS74A = ['w74pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitosFS74A.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 4; });
+                updates['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+                updates['cabinas/tigre/cambios/W75'] = 0;
+                updates['cabinas/tigre/cambios/W72'] = 0;
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                var circuitosFS75C = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitosFS75C.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 4; });
+                updates['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+
+            } else if (enanaKey === 's75b') {
+                updates['cabinas/tigre/cambios/W75'] = 1;
+                updates['cabinas/tigre/cambios/W72'] = 0;
+                updates['cabinas/tigre/cambios/W7071'] = 1;
+
+                updates['cabinas/tigre/enclavamientos/EW70'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW71'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW72'] = 1;
+                updates['cabinas/tigre/enclavamientos/EW75'] = 1;
+
+                var circuitosFS75B = ['w75pm', 'w72pm', 'ca-tig', 'w70pm'];
+                circuitosFS75B.forEach(idC => { if (Number(estadoViasTigre[idC] || 0) !== 1) updates['cabinas/tigre/vias/' + idC] = 4; });
+                updates['cabinas/tigre/vias/c2z2'] = (Number(estadoViasTigre['c2z2'] || 0) === 1) ? 1 : 5;
+            }
+
+            db.ref().update(updates);
+        }
+        cerrarTodosLosMenus();
+    }
+
+    function actualizarCartelEspecifico(idCaja, idTexto, valorRuta) {
+        var cajaExterior = document.getElementById(idCaja);
+        var textoInterior = document.getElementById(idTexto);
+        if (!cajaExterior || !textoInterior) return;
+
+        var ruta = Number(valorRuta);
+        var rVal = [1, 2, 3, 4];
+
+        if (rVal.includes(ruta)) {
+            textoInterior.innerText = ruta;
+            cajaExterior.style.display = 'flex'; 
+        } else {
+            textoInterior.innerText = '?';
+            cajaExterior.style.display = 'flex'; 
+        }
+    }
+
+    function anclarNombres() {
+        document.querySelectorAll('.via').forEach(via => {
+            if (!via.dataset.nombre) return;
+            const label = document.createElement('span');
+            label.className = 'nombre-via-label';
+            label.innerText = via.dataset.nombre;
+            const container = document.querySelector('.map-container');
+            label.style.left = (via.offsetLeft + (via.offsetWidth / 2)) + 'px';
+            label.style.transform = 'translateX(-50%)';
+            if (via.classList.contains('v-arriba')) {
+                label.style.top = (via.offsetTop - 15) + 'px';
+            } else {
+                label.style.top = (via.offsetTop + 12) + 'px';
+            }
+            container.appendChild(label);
+        });
+    }
+</script>
+</body>
+</html>
